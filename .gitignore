@@ -1,0 +1,13 @@
+.clasp.json
+.env
+.env.*
+!.env.example
+.config/
+.public-release/
+node_modules/
+coverage/
+outputs/
+scripts/deploy-apps-script.mjs
+*.log
+.DS_Store
+Thumbs.db

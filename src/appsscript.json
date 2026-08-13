@@ -1,0 +1,20 @@
+{
+  "timeZone": "Asia/Jakarta",
+  "runtimeVersion": "V8",
+  "exceptionLogging": "STACKDRIVER",
+  "chat": {},
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.external_request"
+  ],
+  "dependencies": {
+    "enabledAdvancedServices": [
+      {
+        "userSymbol": "Chat",
+        "version": "v1",
+        "serviceId": "chat"
+      }
+    ]
+  }
+}
