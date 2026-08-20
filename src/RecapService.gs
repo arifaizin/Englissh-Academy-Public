@@ -56,7 +56,9 @@ function formatProfileText_(input) {
   return lines.join('\n');
 }
 
-function handleLeaderboardCommand_(identity) {
+function handleLeaderboardCommand_(identity, argument) {
+  if (/\bbatch\b|\bcampaign\b/i.test(String(argument || ''))) return handleCampaignLeaderboardCommand_(identity);
+  if (/\ball(?:-?time)?\b|\blifetime\b|\bsemua\b/i.test(String(argument || ''))) return handleLifetimeLeaderboardCommand_(identity);
   var repo = getRepository_();
   var config = getAppConfig_();
   var weekId = weekIdFromLocalDate_(localDate_(nowIso_(), config.TIMEZONE));
@@ -71,6 +73,49 @@ function handleLeaderboardCommand_(identity) {
 
   var currentMemberKey = sha256_(identity.spaceId + '|' + identity.userId);
   return textResponse_(formatLeaderboardText_(rows, currentMemberKey, weekId, Number(config.LEADERBOARD_LIMIT)));
+}
+
+function handleLifetimeLeaderboardCommand_(identity) {
+  var repo = getRepository_();
+  var rows = buildLifetimeRanking_(repo, identity.spaceId);
+  var currentMemberKey = sha256_(identity.spaceId + '|' + identity.userId);
+  return textResponse_(formatLifetimeLeaderboardText_(rows, currentMemberKey, Number(getAppConfig_().LEADERBOARD_LIMIT)));
+}
+
+function buildLifetimeRanking_(repo, spaceId) {
+  var members = repo.readObjects_('Members').filter(function(row) {
+    return row.space_id === spaceId && String(row.status).toUpperCase() === 'ACTIVE';
+  });
+  var ledger = repo.readObjects_('XpLedger').filter(function(row) { return row.space_id === spaceId; });
+  var reports = repo.readObjects_('Reports').filter(function(row) {
+    return row.space_id === spaceId && (String(row.reward_eligible) === 'true' || row.reward_eligible === true);
+  });
+  return members.map(function(member) {
+    return {
+      member: member,
+      xp: ledger.filter(function(item) { return item.member_key === member.member_key; }).reduce(function(total, item) { return total + Number(item.points || 0); }, 0),
+      reports: reports.filter(function(report) { return report.member_key === member.member_key; }).length
+    };
+  }).filter(function(row) { return row.xp > 0; }).sort(function(a, b) {
+    return b.xp - a.xp || b.reports - a.reports || String(a.member.display_name).localeCompare(String(b.member.display_name));
+  });
+}
+
+function formatLifetimeLeaderboardText_(rows, currentMemberKey, limit) {
+  if (!rows.length) return '🏆 ALL-TIME ARENA\nBelum ada Lifetime XP di arena ini.';
+  var medals = ['🥇', '🥈', '🥉'];
+  var lines = ['🏆 ALL-TIME ARENA', 'Akumulasi sejak pertama bergabung', ''];
+  rows.slice(0, limit).forEach(function(row, index) {
+    lines.push((medals[index] || ((index + 1) + '.')) + ' ' + row.member.display_name);
+    lines.push('   ' + row.xp + ' Lifetime XP • ' + row.reports + ' latihan');
+  });
+  var position = -1;
+  rows.forEach(function(row, index) { if (row.member.member_key === currentMemberKey) position = index + 1; });
+  lines.push('');
+  if (position > 0) lines.push('⚔️ Posisimu: #' + position + ' dari ' + rows.length + ' pemain aktif');
+  else lines.push('⚔️ Kamu belum memiliki Lifetime XP di arena ini.');
+  lines.push('Untuk hadiah Batch 1, gunakan /peringkat batch.');
+  return lines.join('\n');
 }
 
 function formatLeaderboardText_(rows, currentMemberKey, weekId, limit) {

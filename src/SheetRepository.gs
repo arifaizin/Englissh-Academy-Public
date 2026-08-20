@@ -75,7 +75,7 @@ function prepareDateTextCells_(sheet, rowNumber, headers) {
 }
 
 function isDateTextHeader_(header) {
-  return header === 'local_date' || header === 'week_id' || header === 'last_qualified_week_id';
+  return header === 'local_date' || header === 'week_id' || header === 'last_qualified_week_id' || header === 'start_local_date' || header === 'end_local_date' || header === 'enrollment_end_local_date';
 }
 
 function validateHeaders_(sheet, name) {

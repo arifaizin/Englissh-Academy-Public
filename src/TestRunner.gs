@@ -1,5 +1,5 @@
 function runAllTests() {
-  var tests = [testParserCanonical_, testParserValidation_, testParserWithoutTiming_, testParserWithoutReportName_, testParserSpeakingMode_, testParserInvalidMode_, testParserModeWithInlineTopic_, testParserTopicOptional_, testParserCompactVocabulary_, testParserCompactVocabularyCounts_, testParserOtherCompactActivities_, testParserUnknownCompactActivity_, testMentionReportRouting_, testRewardFirstReport_, testRewardDailyCap_, testRewardWithoutTiming_, testRewardCompactActivity_, testGrowthAndBalanced_, testSpeakingModeRewards_, testModeBadgeRules_, testStreak_, testQuest_, testSheetDateNormalization_, testReportSuccessMessage_, testReportDailyCapMessage_, testCompactActivitySuccessMessage_, testHelpMessage_, testProfileMessage_, testLeaderboardMessage_, testRecapMessage_];
+  var tests = [testParserCanonical_, testParserValidation_, testParserWithoutTiming_, testParserWithoutReportName_, testParserSpeakingMode_, testParserInvalidMode_, testParserModeWithInlineTopic_, testParserTopicOptional_, testParserCompactVocabulary_, testParserCompactVocabularyCounts_, testParserOtherCompactActivities_, testParserUnknownCompactActivity_, testMentionReportRouting_, testRewardFirstReport_, testRewardDailyCap_, testRewardDailyCategoryCaps_, testRewardWithoutTiming_, testRewardCompactActivity_, testGrowthAndBalanced_, testSpeakingModeRewards_, testModeBadgeRules_, testStreak_, testQuest_, testSheetDateNormalization_, testReportSuccessMessage_, testReportDailyCapMessage_, testCompactActivitySuccessMessage_, testHelpMessage_, testProfileMessage_, testLeaderboardMessage_, testLifetimeLeaderboardMessage_, testCampaignLeaderboardMessage_, testRecapMessage_];
   var failures = [];
   tests.forEach(function(test) {
     try { test(); console.log('PASS ' + test.name); }
@@ -42,7 +42,7 @@ function testReportDailyCapMessage_() {
   var response = formatReportSuccess_(
     { displayName: 'Dedy' },
     { total_xp_cached: 20 },
-    { rewardEligible: false, ineligibleReason: 'DAILY_REWARD_CAP', durationRatio: '', directTransactions: [] },
+    { rewardEligible: false, ineligibleReason: 'DAILY_SPEAKING_REWARD_CAP', durationRatio: '', directTransactions: [] },
     { questXp: 0, badges: [], weekDistinctDays: 1, weeklyGoalDays: 2, levelBefore: APP_LEVELS[0], isNewBestStreak: false, phraseSuggestion: '' },
     APP_LEVELS[0],
     { current: 0, best: 0 }
@@ -93,6 +93,47 @@ function testLeaderboardMessage_() {
   var response = formatLeaderboardText_(rows, 'me', '2026-08-10', 3);
   assertTrue_(response.indexOf('WEEKLY ARENA') !== -1, 'Leaderboard should use the shared game identity.');
   assertTrue_(response.indexOf('Posisimu: #4') !== -1, 'Leaderboard should show the current member position.');
+}
+
+function testLifetimeLeaderboardMessage_() {
+  var rows = buildLifetimeRanking_({ readObjects_: function(name) {
+    if (name === 'Members') return [
+      { space_id: 'space-a', member_key: 'rani', display_name: 'Rani', status: 'ACTIVE' },
+      { space_id: 'space-a', member_key: 'ded', display_name: 'Dedy', status: 'ACTIVE' },
+      { space_id: 'space-b', member_key: 'other', display_name: 'Other', status: 'ACTIVE' }
+    ];
+    if (name === 'XpLedger') return [
+      { space_id: 'space-a', member_key: 'rani', points: 20 },
+      { space_id: 'space-a', member_key: 'rani', points: 10 },
+      { space_id: 'space-a', member_key: 'ded', points: 25 },
+      { space_id: 'space-b', member_key: 'other', points: 999 }
+    ];
+    if (name === 'Reports') return [
+      { space_id: 'space-a', member_key: 'rani', reward_eligible: true },
+      { space_id: 'space-a', member_key: 'ded', reward_eligible: true },
+      { space_id: 'space-b', member_key: 'other', reward_eligible: true }
+    ];
+    return [];
+  } }, 'space-a');
+  var response = formatLifetimeLeaderboardText_(rows, 'ded', 3);
+  assertEqual_(rows[0].member.display_name, 'Rani', 'Lifetime board should rank total ledger XP inside the current space.');
+  assertEqual_(rows[0].xp, 30, 'Lifetime board should include every XP transaction type.');
+  assertTrue_(response.indexOf('ALL-TIME ARENA') !== -1, 'Lifetime leaderboard should have a distinct title.');
+  assertTrue_(response.indexOf('Posisimu: #2') !== -1, 'Lifetime leaderboard should show the current member position.');
+}
+
+function testCampaignLeaderboardMessage_() {
+  var campaign = { campaign_id: 'BATCH_1_20260819', campaign_name: 'Academy Batch 1', start_local_date: '2026-08-19', end_local_date: '2026-09-15', top_rank_limit: 3 };
+  var rows = buildCampaignRanking_({ readObjects_: function(name) {
+    if (name === 'CampaignMembers') return [{ campaign_id: campaign.campaign_id, member_key: 'rani', display_name: 'Rani', enrollment_status: 'ENROLLED', eligible_for_award: true }, { campaign_id: campaign.campaign_id, member_key: 'ded', display_name: 'Dedy', enrollment_status: 'ENROLLED', eligible_for_award: true }];
+    if (name === 'Reports') return [{ campaign_id: campaign.campaign_id, report_id: 'r1', member_key: 'rani', reward_eligible: true, local_date: '2026-08-19', week_id: '2026-08-17', submitted_at: '2026-08-19T01:00:00Z' }, { campaign_id: campaign.campaign_id, report_id: 'r2', member_key: 'rani', reward_eligible: true, local_date: '2026-08-20', week_id: '2026-08-17', submitted_at: '2026-08-20T01:00:00Z' }, { campaign_id: campaign.campaign_id, report_id: 'd1', member_key: 'ded', reward_eligible: true, local_date: '2026-08-19', week_id: '2026-08-17', submitted_at: '2026-08-19T02:00:00Z' }];
+    if (name === 'XpLedger') return [{ report_id: 'r1', member_key: 'rani', transaction_type: 'REPORT_BASE', points: 20 }, { report_id: 'r2', member_key: 'rani', transaction_type: 'QUEST_REWARD', points: 25 }, { report_id: 'r2', member_key: 'rani', transaction_type: 'BADGE_REWARD', points: 10 }, { report_id: 'd1', member_key: 'ded', transaction_type: 'REPORT_BASE', points: 20 }];
+    return [];
+  } }, campaign);
+  assertEqual_(rows[0].member.display_name, 'Rani', 'Campaign should rank eligible campaign XP and exclude badge XP.');
+  assertEqual_(rows[0].xp, 45, 'Campaign XP should include report and quest rewards only.');
+  assertEqual_(rows[0].qualifiedWeeks, 1, 'Campaign should count qualified weeks from distinct local dates.');
+  assertTrue_(formatCampaignLeaderboardText_(campaign, rows, 'ded').indexOf('Posisimu: #2') !== -1, 'Campaign board should show the member position.');
 }
 
 function testRecapMessage_() {

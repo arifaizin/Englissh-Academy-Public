@@ -10,12 +10,19 @@ function calculateReportRewards(input) {
     result.ineligibleReason = 'MIN_DURATION_NOT_MET';
     return result;
   }
-  if (sameDayReports.length >= Number(config.MAX_REWARDED_REPORTS_PER_DAY)) {
+  var sameCategoryReports = sameDayReports.filter(function(item) {
+    return isSpeakingActivity_(item.activity_type) === isSpeakingActivity_(activityType);
+  });
+  if (sameCategoryReports.length >= Number(config.MAX_REWARDED_REPORTS_PER_CATEGORY_PER_DAY)) {
     result.rewardEligible = false;
-    result.ineligibleReason = 'DAILY_REWARD_CAP';
+    result.ineligibleReason = isSpeakingActivity_(activityType) ? 'DAILY_SPEAKING_REWARD_CAP' : 'DAILY_NON_SPEAKING_REWARD_CAP';
     return result;
   }
-  addReward_(result, 'REPORT_BASE', Number(config.XP_REPORT_BASE), 'Latihan tercatat.');
+  if (!isSpeakingActivity_(activityType)) {
+    addReward_(result, 'REPORT_BASE', Number(config.XP_NON_SPEAKING_REPORT_BASE), 'Latihan non-speaking tercatat.');
+    return result;
+  }
+  addReward_(result, 'REPORT_BASE', Number(config.XP_REPORT_BASE), 'Latihan speaking tercatat.');
   if (report.feedback_applied === true || String(report.feedback_applied).toLowerCase() === 'true') addReward_(result, 'FEEDBACK_APPLIED', Number(config.XP_FEEDBACK_APPLIED), 'Feedback langsung diterapkan.');
   var previousThisWeek = input.previousEligibleReportsThisWeek || [];
   var liveAlreadyRewarded = previousThisWeek.some(function(item) { return String(item.speaking_mode || '').toUpperCase() === 'LIVE_DELIVERY'; });
@@ -30,6 +37,10 @@ function calculateReportRewards(input) {
   var scores = deliveryScoreKeys_(report);
   if (scores.every(function(key) { return Number(report[key]) >= 4; })) addReward_(result, 'BALANCED_DELIVERY', Number(config.XP_BALANCED_DELIVERY), 'Balanced delivery.');
   return result;
+}
+
+function isSpeakingActivity_(activityType) {
+  return String(activityType || 'SPEAKING').toUpperCase() === 'SPEAKING';
 }
 
 function hasNumericValue_(value) {

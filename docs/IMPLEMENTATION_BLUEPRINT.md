@@ -348,13 +348,14 @@ personal dan keseimbangan seluruh rubric.
 Satu laporan menjadi `reward_eligible=true` jika:
 
 - Parse dan seluruh validasi berhasil.
-- Jika `actual_minutes` tersedia, nilainya harus `>= MIN_ACTUAL_MINUTES`.
+- Jika aktivitasnya speaking dan `actual_minutes` tersedia, nilainya harus
+  `>= MIN_ACTUAL_MINUTES`.
 - Belum ada laporan reward-eligible dari anggota tersebut pada tanggal lokal
-  yang sama.
+  yang sama dalam kategori yang sama: satu speaking dan satu non-speaking.
 - Bukan duplicate message atau duplicate report fingerprint dalam window 24 jam.
 
-Laporan valid tambahan pada hari yang sama tetap disimpan dengan
-`reward_eligible=false`, `xp_total=0`, dan alasan `DAILY_REWARD_CAP`. Laporan ini
+Laporan valid tambahan dalam kategori yang sama pada hari yang sama tetap disimpan dengan
+`reward_eligible=false`, `xp_total=0`, dan alasan cap kategori. Laporan ini
 boleh masuk analitik volume, tetapi tidak memajukan streak, quest, badge berbasis
 count, atau rolling baseline reward.
 
@@ -362,7 +363,8 @@ count, atau rolling baseline reward.
 
 | Komponen | Kondisi | XP | Idempotency suffix |
 |---|---|---:|---|
-| Practice base | Laporan reward-eligible | 20 | `REPORT_BASE` |
+| Speaking base | Laporan speaking reward-eligible | 20 | `REPORT_BASE` |
+| Non-speaking base | Laporan non-speaking reward-eligible | 10 | `REPORT_BASE` |
 | Duration match | Actual berada 80%-120% dari target | 5 | `DURATION_TARGET` |
 | Small growth | Overall average naik >= 0.20 dan < 0.50 dari baseline | 5 | `GROWTH_SMALL` |
 | Large growth | Overall average naik >= 0.50 dari baseline | 10 | `GROWTH_LARGE` |
@@ -1034,13 +1036,14 @@ payload.
 | `TIMEZONE` | Asia/Jakarta | string |
 | `WEEKLY_GOAL_DAYS` | 2 | integer |
 | `MIN_ACTUAL_MINUTES` | 2 | decimal |
-| `MAX_REWARDED_REPORTS_PER_DAY` | 1 | integer |
+| `MAX_REWARDED_REPORTS_PER_CATEGORY_PER_DAY` | 1 | integer |
 | `DURATION_RATIO_MIN` | 0.8 | decimal |
 | `DURATION_RATIO_MAX` | 1.2 | decimal |
 | `GROWTH_BASELINE_REPORTS` | 3 | integer |
 | `GROWTH_SMALL_THRESHOLD` | 0.2 | decimal |
 | `GROWTH_LARGE_THRESHOLD` | 0.5 | decimal |
 | `XP_REPORT_BASE` | 20 | integer |
+| `XP_NON_SPEAKING_REPORT_BASE` | 10 | integer |
 | `XP_DURATION_TARGET` | 5 | integer |
 | `XP_GROWTH_SMALL` | 5 | integer |
 | `XP_GROWTH_LARGE` | 10 | integer |

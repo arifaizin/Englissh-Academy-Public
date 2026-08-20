@@ -15,7 +15,7 @@ aktivitas tersebut menjadi progres yang terlihat bersama.
 - Mendukung laporan ringkas; durasi dan informasi non-metrik boleh dikosongkan.
 - Mengambil nama anggota dari akun Google Chat pengirim.
 - Memberikan XP, level, streak, badge, quest, dan milestone secara deterministik.
-- Menampilkan profil, peringkat mingguan, bantuan, dan rekap tim.
+- Menampilkan profil, peringkat mingguan, all-time, campaign, bantuan, dan rekap tim.
 - Menyimpan laporan dan ledger XP secara append-only di Google Sheets.
 - Mencegah pemberian reward ganda ketika event yang sama dikirim ulang.
 
@@ -26,6 +26,8 @@ aktivitas tersebut menjadi progres yang terlihat bersama.
 | `/laporan` | Mencatat aktivitas dan menghitung reward |
 | `/profil` | Menampilkan progres pribadi |
 | `/peringkat` | Menampilkan leaderboard pekan berjalan |
+| `/peringkat all` | Menampilkan peringkat Lifetime XP |
+| `/peringkat batch` | Menampilkan peringkat total campaign aktif |
 | `/rekap` | Merangkum aktivitas dan tren tim |
 | `/bantuan` | Menampilkan format dan contoh laporan |
 
@@ -95,6 +97,15 @@ Google Sheet produksi dapat menyimpan nama tampilan, Google Chat user/space ID,
 message/thread ID, isi laporan latihan, feedback, dan histori XP. Sheet, export,
 log, serta screenshot yang memuat data tersebut harus tetap private dan hanya
 diberikan kepada pengelola yang berwenang. Lihat [`SECURITY.md`](SECURITY.md).
+
+## Menjalankan Academy Batch 1
+
+Setelah source dideploy dan `bootstrapApplication()` selesai, set Script Property
+`BATCH_1_SPACE_ID` ke ID Google Chat space tujuan lalu jalankan
+`setupBatch1Campaign()`. Campaign ini berlangsung 19 Agustus–15 September 2026
+WIB; peserta yang mengirim laporan eligible sampai 24 Agustus otomatis masuk
+roster hadiah. Jalankan `closeBatch1Campaign()` mulai 16 September untuk membuat
+snapshot hasil yang tidak berubah.
 
 ## Status dan lisensi
 

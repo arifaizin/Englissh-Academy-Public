@@ -10,6 +10,8 @@ function helpMessage_() {
     '🎙️ /laporan — Catat hasil latihan dan klaim XP',
     '👤 /profil — Buka Player Card milikmu',
     '🏆 /peringkat — Lihat Weekly Arena',
+    '🌟 /peringkat all — Lihat peringkat Lifetime XP',
+    '🎯 /peringkat batch — Lihat peringkat campaign aktif',
     '📣 /rekap — Baca perkembangan tim pekan ini',
     '❓ /bantuan — Tampilkan panduan ini',
     '',
@@ -52,9 +54,10 @@ function formatReportSuccess_(identity, member, rewards, extra, level, streak) {
     var details = rewards.directTransactions.map(function(item) { return '+ ' + item.reason.replace(/\.$/, '') + ' +' + item.points + ' XP'; });
     if (extra.questXp) details.push('+ Misi mingguan selesai +' + extra.questXp + ' XP');
     lines = lines.concat(details);
-  } else if (rewards.ineligibleReason === 'DAILY_REWARD_CAP') {
+  } else if (rewards.ineligibleReason === 'DAILY_SPEAKING_REWARD_CAP' || rewards.ineligibleReason === 'DAILY_NON_SPEAKING_REWARD_CAP') {
     lines.push('🎙️ Latihan tambahan tercatat, ' + identity.displayName + '!');
-    lines.push('Kamu sudah mengambil XP latihan hari ini. Laporan ini tetap masuk histori tanpa XP tambahan.');
+    var cappedCategory = rewards.ineligibleReason === 'DAILY_SPEAKING_REWARD_CAP' ? 'speaking' : 'non-speaking';
+    lines.push('Kamu sudah mengambil XP aktivitas ' + cappedCategory + ' hari ini. Laporan ini tetap masuk histori tanpa XP tambahan.');
   } else {
     lines.push('🎙️ Laporan tercatat, ' + identity.displayName + '.');
     lines.push('Latihan ini belum memenuhi durasi minimum untuk memperoleh XP.');

@@ -43,6 +43,11 @@ Laporan lama tanpa `Mode` tetap valid dan disimpan sebagai `General Practice`.
 | Feedback langsung diterapkan | 5 | Mengikuti laporan eligible |
 | Live Delivery pertama pekan ini | 10 | Sekali per pekan |
 
+Aktivitas non-speaking (vocabulary, reading, writing, listening, dan shadowing)
+mendapat 10 XP, maksimum sekali per hari. Slot ini terpisah dari slot speaking:
+anggota dapat memperoleh satu reward speaking dan satu reward non-speaking pada
+hari yang sama.
+
 Bonus durasi, growth, balanced delivery, quest, dan badge yang sudah ada tetap
 berlaku. Memilih mode tertentu tanpa melakukan aksi tambahannya tidak otomatis
 memberi XP lebih besar.

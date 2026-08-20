@@ -31,7 +31,7 @@ function onMessage(event) {
     var command = getCommand_(event);
     if (command === 'REPORT') return handleReportCommand_(event, identity);
     if (command === 'PROFILE') return handleProfileCommand_(identity);
-    if (command === 'LEADERBOARD') return handleLeaderboardCommand_(identity);
+    if (command === 'LEADERBOARD') return handleLeaderboardCommand_(identity, getMessageArgument_(event));
     if (command === 'RECAP') return handleRecapCommand_(identity, getMessageArgument_(event));
     return textResponse_(helpMessage_());
   } catch (error) {
@@ -104,10 +104,12 @@ function persistReport_(identity, parsed, config) {
   var todayEligible = eligibleReports.filter(function(row) { return row.local_date === localDate; });
   var reward = calculateReportRewards({ report: parsed.value, previousEligibleReports: eligibleReports, previousEligibleReportsThisWeek: eligibleReports.filter(function(row) { return row.week_id === weekId; }), eligibleReportsOnLocalDate: todayEligible, config: config });
   var reportId = makeId_();
+  var campaign = findActiveCampaignForDate_(repo, identity.spaceId, localDate);
+  if (campaign && reward.rewardEligible) enrollCampaignMember_(repo, campaign, member, identity.submittedAt, localDate);
   var beforeLedger = repo.readObjects_('XpLedger').filter(function(row) { return row.member_key === member.member_key; });
   var totalBefore = beforeLedger.reduce(function(total, row) { return total + Number(row.points || 0); }, 0);
   var levelBefore = calculateLevel(totalBefore);
-  var reportRow = repo.appendObject_('Reports', reportRowObject_(reportId, identity, member, parsed.value, parsed.normalizedText, fingerprint, localDate, weekId, reward));
+  var reportRow = repo.appendObject_('Reports', reportRowObject_(reportId, identity, member, parsed.value, parsed.normalizedText, fingerprint, localDate, weekId, reward, campaign && campaign.campaign_id));
   var ledger = beforeLedger.slice();
   reward.directTransactions.forEach(function(transaction) { ledger.push(appendLedger_(repo, ledger, { idempotencyKey: 'REPORT:' + reportId + ':' + transaction.type, spaceId: identity.spaceId, memberKey: member.member_key, reportId: reportId, type: transaction.type, points: transaction.points, reason: transaction.reason, weekId: weekId })); });
   var reportForHistory = cloneObject_(parsed.value); reportForHistory.report_id = reportId; reportForHistory.local_date = localDate; reportForHistory.week_id = weekId; reportForHistory.submitted_at = identity.submittedAt; reportForHistory.reward_eligible = reward.rewardEligible;
@@ -130,9 +132,9 @@ function persistReport_(identity, parsed, config) {
   return response;
 }
 
-function reportRowObject_(reportId, identity, member, report, raw, fingerprint, localDate, weekId, reward) {
+function reportRowObject_(reportId, identity, member, report, raw, fingerprint, localDate, weekId, reward, campaignId) {
   var row = cloneObject_(report);
-  row.report_id = reportId; row.source_message_id = identity.sourceMessageId; row.source_thread_id = identity.sourceThreadId; row.fingerprint_sha256 = fingerprint; row.space_id = identity.spaceId; row.member_key = member.member_key; row.user_id = identity.userId; row.sender_display_name = identity.displayName; row.submitted_at = identity.submittedAt; row.local_date = localDate; row.week_id = weekId; row.raw_message = raw; row.parser_version = report.parser_version; row.reward_eligible = reward.rewardEligible; row.reward_ineligible_reason = reward.ineligibleReason; row.growth_baseline = reward.growthBaseline === null ? '' : reward.growthBaseline; row.growth_delta = reward.growthDelta === null ? '' : reward.growthDelta; row.xp_total = 0; row.level_before = ''; row.level_after = ''; row.processing_status = 'PROCESSING'; row.response_text = ''; row.created_at = nowIso_(); row.updated_at = nowIso_();
+  row.report_id = reportId; row.source_message_id = identity.sourceMessageId; row.source_thread_id = identity.sourceThreadId; row.fingerprint_sha256 = fingerprint; row.space_id = identity.spaceId; row.member_key = member.member_key; row.user_id = identity.userId; row.sender_display_name = identity.displayName; row.submitted_at = identity.submittedAt; row.local_date = localDate; row.week_id = weekId; row.raw_message = raw; row.parser_version = report.parser_version; row.reward_eligible = reward.rewardEligible; row.reward_ineligible_reason = reward.ineligibleReason; row.growth_baseline = reward.growthBaseline === null ? '' : reward.growthBaseline; row.growth_delta = reward.growthDelta === null ? '' : reward.growthDelta; row.xp_total = 0; row.level_before = ''; row.level_after = ''; row.processing_status = 'PROCESSING'; row.response_text = ''; row.created_at = nowIso_(); row.updated_at = nowIso_(); row.campaign_id = campaignId || '';
   return row;
 }
 

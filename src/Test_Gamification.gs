@@ -9,7 +9,19 @@ function testRewardDailyCap_() {
   var parsed = parsePracticeReport(validReportFixture_(), APP_DEFAULTS).value;
   var reward = calculateReportRewards({ report: parsed, previousEligibleReports: [], eligibleReportsOnLocalDate: [{}], config: APP_DEFAULTS });
   assertTrue_(!reward.rewardEligible, 'Second report today should not be eligible.');
-  assertEqual_(reward.ineligibleReason, 'DAILY_REWARD_CAP');
+  assertEqual_(reward.ineligibleReason, 'DAILY_SPEAKING_REWARD_CAP');
+}
+
+function testRewardDailyCategoryCaps_() {
+  var speaking = parsePracticeReport(reportWithoutTimingFixture_(), APP_DEFAULTS).value;
+  var listening = parsePracticeReport('listening podcast 1 menit', APP_DEFAULTS).value;
+  var speakingAfterListening = calculateReportRewards({ report: speaking, previousEligibleReports: [], eligibleReportsOnLocalDate: [{ activity_type: 'LISTENING' }], config: APP_DEFAULTS });
+  var listeningAfterSpeaking = calculateReportRewards({ report: listening, previousEligibleReports: [], eligibleReportsOnLocalDate: [{ activity_type: 'SPEAKING' }], config: APP_DEFAULTS });
+  var secondListening = calculateReportRewards({ report: listening, previousEligibleReports: [], eligibleReportsOnLocalDate: [{ activity_type: 'READING' }], config: APP_DEFAULTS });
+  assertEqual_(speakingAfterListening.directTransactions[0].points, 20, 'Speaking should remain available after a non-speaking activity.');
+  assertEqual_(listeningAfterSpeaking.directTransactions[0].points, 10, 'Non-speaking should remain available after a speaking activity.');
+  assertTrue_(!secondListening.rewardEligible, 'A second non-speaking activity should be capped.');
+  assertEqual_(secondListening.ineligibleReason, 'DAILY_NON_SPEAKING_REWARD_CAP');
 }
 
 function testRewardWithoutTiming_() {
@@ -24,7 +36,7 @@ function testRewardCompactActivity_() {
   var parsed = parsePracticeReport('listening podcast 1 menit', APP_DEFAULTS).value;
   var reward = calculateReportRewards({ report: parsed, previousEligibleReports: [{ overall_average: 4 }, { overall_average: 4 }, { overall_average: 4 }], eligibleReportsOnLocalDate: [], config: APP_DEFAULTS });
   assertTrue_(reward.rewardEligible, 'Optional passive-activity duration must not block XP.');
-  assertEqual_(reward.directTransactions.reduce(function(total, item) { return total + item.points; }, 0), 20);
+  assertEqual_(reward.directTransactions.reduce(function(total, item) { return total + item.points; }, 0), 10);
   assertEqual_(reward.growthBaseline, null, 'Unscored activities must not enter speaking growth calculations.');
 }
 
